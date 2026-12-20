@@ -1252,6 +1252,18 @@ body[data-theme="dark"][data-theme-color="tsc"] .mc2-vs{color:#0A2A66 !important
 .tp-card{margin-top:12px}.tp-it{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--clr-outline);font-size:13.5px;line-height:1.5}.tp-it:first-of-type{border-top:0}
 .fm{display:inline-flex;align-items:center;gap:3px;margin-left:6px;vertical-align:middle;color:var(--clr-text-dim)}.fm.hot{color:#EA580C}.fm.cold{color:#0284C7}.fm-sp{display:block}
 
+
+/* Toss picker: unmistakable selected state, independent of theme colours */
+.tsc-pick{padding:12px 20px!important;border-radius:14px!important;background:#fff!important;border:2px solid #C5D0CB!important;color:#1F2937!important;font-weight:700!important;font-size:15px!important}
+.tsc-pick.active{background:#0B6E4F!important;border-color:#0B6E4F!important;color:#fff!important}
+.tsc-pick.active::before{content:'\2713  '}
+.tsc-toss-note{font-size:12.5px;color:#4B5563;margin:0 0 12px;line-height:1.55}
+.tsc-toss-sum{margin-top:14px;padding:12px 14px;border-radius:14px;background:#F3F4F6;color:#4B5563;font-size:13.5px;line-height:1.7}
+.tsc-toss-sum.ok{background:#ECFDF5;border:1.5px solid #34D399;color:#064E3B}.tsc-toss-sum b{color:#065F46}
+
+/* Empty striker / non-striker / bowler cards are tappable */
+.player-pill[data-action="select-missing"]{border:2px dashed #D97706!important;cursor:pointer;background:#FFFBEB}
+.player-pill[data-action="select-missing"] .pr::after{content:'  \00B7  Tap to select \00B7 \099A\09BE\09AA\09C1\09A8';color:#B45309;font-weight:700}
 </style>
 </head>
 <body>
@@ -1890,8 +1902,8 @@ function topbarHTML(){
     teamSplit:['Team Split',''],
     fund:['Fund',''],
     msgTemplates:['Messages',''],
-    toss:['Toss',''],
     speedGun:['Speed gun',''],
+    matchReq:['Match requests',''],
   };
   const [title,sub] = titles[s] || ['TSC ScorePro',''];
   const BRAND = ['home','history','tournaments','teams','players','settings'];
@@ -1979,8 +1991,8 @@ function screenHTML(){
     case 'teamSplit': return tsScreenHTML();
     case 'fund': return fdScreenHTML();
     case 'msgTemplates': return mtScreenHTML();
-    case 'toss': return tossScreenHTML();
     case 'speedGun': return speedScreenHTML();
+    case 'matchReq': return matchReqScreenHTML();
     default: return homeScreenHTML();
   }
 }
@@ -2531,7 +2543,7 @@ function ensureDraft(){
   if(!AppState.newMatchDraft){
     AppState.newMatchDraft = {
       teamAId:'', teamBId:'', overs:20, ballsPerOver:6,
-      tossWinner:'A', tossChoice:'bat',
+      tossWinner:'', tossChoice:'',
       venue:'', date: new Date().toISOString().slice(0,10), scorer:'', umpire:'',
       tournamentId:'', customOvers:false,
       tossPredictions:[], coinResult:null, smartTossUsed:null,
@@ -2607,37 +2619,23 @@ function newMatchScreenHTML(){
     </select>
   </div>
   `:''}
-  <div class="section-title">Toss Prediction Game (optional)</div>
-  <div class="card">
-    <p style="margin:0 0 10px;font-size:12px;color:var(--clr-text-dim)">Before the coin flip, let people call it — a bit of fun for the group. Add names as they call Heads or Tails.</p>
-    <div style="display:flex;gap:8px;margin-bottom:10px">
-      <input class="input" id="predictionNameInput" placeholder="Name" style="flex:1">
-      <span class="chip" id="predictionGuessHeads" data-guess-select="heads">Heads</span>
-      <span class="chip" id="predictionGuessTails" data-guess-select="tails">Tails</span>
-    </div>
-    <button class="btn btn-outline btn-block" data-action="add-toss-prediction">${icon('plus')} Add Prediction</button>
-    ${d.tossPredictions.length?`
-    <div style="margin-top:12px">
-      ${d.tossPredictions.map((p,i)=>`<div class="partnership-line"><span>${esc(p.name)} — ${p.guess==='heads'?'Heads':'Tails'}${d.coinResult?(p.guess===d.coinResult?' ✅':' ✖️'):''}</span></div>`).join('')}
-    </div>`:''}
-    <button class="btn ${d.coinResult?'btn-ghost':'btn-accent'} btn-block" style="margin-top:12px" data-action="flip-coin">${d.coinResult?'Coin landed: '+(d.coinResult==='heads'?'Heads 🪙':'Tails 🪙')+' — flip again':'🪙 Flip Coin'}</button>
-  </div>
   <div class="section-title">Toss</div>
   <div class="card">
-    <div style="display:flex;gap:8px;margin-bottom:14px">
-      <button class="btn btn-accent btn-block" data-action="open-smart-toss">🪙 Smart Toss</button>
-      <button class="btn btn-ghost" data-action="open-toss-history">${icon('history')}</button>
-    </div>
+    <p class="tsc-toss-note">Flip the coin yourself, then tap who won the toss and what they chose. Whatever you tap is exactly what is used. · কয়েন নিজে টস করে, কে জিতেছে আর কী নিয়েছে সেটা চাপুন। যেটা চাপবেন সেটাই হবে।</p>
     <label style="font-size:12.5px;font-weight:700;color:var(--clr-text-dim);display:block;margin-bottom:8px">Toss won by</label>
     <div class="chip-row" id="tossWinnerRow">
-      <span class="chip ${d.tossWinner==='A'?'active':''}" data-toss-winner="A">${esc(teamNameOrDefault(d.teamAId,'Team A'))}</span>
-      <span class="chip ${d.tossWinner==='B'?'active':''}" data-toss-winner="B">${esc(teamNameOrDefault(d.teamBId,'Team B'))}</span>
+      <span class="chip tsc-pick ${d.tossWinner==='A'?'active':''}" data-toss-winner="A">${esc(teamNameOrDefault(d.teamAId,'Team A'))}</span>
+      <span class="chip tsc-pick ${d.tossWinner==='B'?'active':''}" data-toss-winner="B">${esc(teamNameOrDefault(d.teamBId,'Team B'))}</span>
     </div>
     <label style="font-size:12.5px;font-weight:700;color:var(--clr-text-dim);display:block;margin:14px 0 8px">Elected to</label>
     <div class="chip-row" id="tossChoiceRow">
-      <span class="chip accent ${d.tossChoice==='bat'?'active':''}" data-toss-choice="bat">Bat</span>
-      <span class="chip accent ${d.tossChoice==='bowl'?'active':''}" data-toss-choice="bowl">Bowl</span>
+      <span class="chip tsc-pick ${d.tossChoice==='bat'?'active':''}" data-toss-choice="bat">Bat</span>
+      <span class="chip tsc-pick ${d.tossChoice==='bowl'?'active':''}" data-toss-choice="bowl">Bowl</span>
     </div>
+    ${(()=>{ const nA=teamNameOrDefault(d.teamAId,'Team A'), nB=teamNameOrDefault(d.teamBId,'Team B');
+      if(!d.tossWinner||!d.tossChoice) return `<div class="tsc-toss-sum">Pick who won the toss, then Bat or Bowl. · কে টস জিতেছে বাছুন, তারপর Bat বা Bowl।</div>`;
+      const win=d.tossWinner==='A'?nA:nB, oth=d.tossWinner==='A'?nB:nA, bat=d.tossChoice==='bat'?win:oth, bowl=d.tossChoice==='bat'?oth:win;
+      return `<div class="tsc-toss-sum ok">🪙 <b>${esc(win)}</b> won the toss and chose to <b>${d.tossChoice==='bat'?'bat':'bowl'}</b><br>🏏 Batting first · আগে ব্যাটিং: <b>${esc(bat)}</b><br>🎯 Bowling first · আগে বোলিং: <b>${esc(bowl)}</b></div>`; })()}
   </div>
   <div class="section-title">Match Details</div>
   <div class="card">
@@ -2651,147 +2649,11 @@ function newMatchScreenHTML(){
 }
 function teamNameOrDefault(id,fallback){ const t=DB.teams.find(x=>x.id===id); return t?t.name:fallback; }
 
-/* ==========================================================================
-   SMART TOSS (additive)
-   A 3D animated coin-flip flow that determines the toss winner and feeds the
-   result straight into the same draft.tossWinner / draft.tossChoice fields
-   the existing manual chips already use — so the existing Toss Won By /
-   Elected To UI stays fully functional on its own, and this is just a nicer
-   way to fill it in. Also keeps a lightweight Toss History (derived from
-   matches already in DB.matches — no separate store to go stale).
-   ========================================================================== */
-function smartTossCancelLink(){
-  return `<button data-action="dismiss-sheet" style="position:absolute;top:14px;right:18px;background:none;border:none;color:var(--clr-text-dim);font-size:13px;font-weight:700;cursor:pointer">Cancel</button>`;
-}
-function smartTossStepHTML(state, d){
-  if(state.step==='caller'){
-    return `
-      ${smartTossCancelLink()}
-      <h2>🪙 Smart Toss</h2>
-      <p style="font-size:12.5px;color:var(--clr-text-dim);margin:-8px 0 14px">Who's calling the toss?</p>
-      <div class="chip-row" id="stCallerRow">
-        <span class="chip ${state.caller==='A'?'active':''}" data-st-caller="A">${esc(teamNameOrDefault(d.teamAId,'Team A'))}</span>
-        <span class="chip ${state.caller==='B'?'active':''}" data-st-caller="B">${esc(teamNameOrDefault(d.teamBId,'Team B'))}</span>
-      </div>
-      <button class="btn btn-primary btn-block" style="margin-top:16px" id="stNextBtn" ${state.caller?'':'disabled'}>Next</button>
-    `;
-  }
-  if(state.step==='call'){
-    const callerName = teamNameOrDefault(state.caller==='A'?d.teamAId:d.teamBId, 'Team '+state.caller);
-    return `
-      ${smartTossCancelLink()}
-      <h2>🪙 Smart Toss</h2>
-      <p style="font-size:12.5px;color:var(--clr-text-dim);margin:-8px 0 14px">${esc(callerName)} calls it in the air —</p>
-      <div class="chip-row" id="stCallRow">
-        <span class="chip ${state.call==='heads'?'active':''}" data-st-call="heads">Heads</span>
-        <span class="chip ${state.call==='tails'?'active':''}" data-st-call="tails">Tails</span>
-      </div>
-      <button class="btn btn-primary btn-block" style="margin-top:16px" id="stNextBtn" ${state.call?'':'disabled'}>Flip the Coin</button>
-    `;
-  }
-  if(state.step==='flip'){
-    return `
-      ${smartTossCancelLink()}
-      <h2 style="text-align:center">🪙 Smart Toss</h2>
-      <div class="coin-3d-stage">
-        <div class="coin-3d" id="stCoin">
-          <div class="coin-face coin-front"><span class="coin-icon">👑</span><span class="coin-label">HEADS</span></div>
-          <div class="coin-face coin-back"><span class="coin-icon">🏏</span><span class="coin-label">TAILS</span></div>
-        </div>
-      </div>
-      <p id="stResultText" style="text-align:center;font-weight:700;font-size:15px;min-height:22px;margin:6px 0 16px"></p>
-      <button class="btn btn-accent btn-block" id="stFlipBtn">Flip!</button>
-      <button class="btn btn-primary btn-block hidden" id="stContinueBtn" style="margin-top:10px">Continue</button>
-    `;
-  }
-  if(state.step==='choice'){
-    const winnerName = teamNameOrDefault(state.winner==='A'?d.teamAId:d.teamBId, 'Team '+state.winner);
-    return `
-      ${smartTossCancelLink()}
-      <h2 style="text-align:center">🎉 ${esc(winnerName)} won the toss!</h2>
-      <p style="font-size:12.5px;color:var(--clr-text-dim);text-align:center;margin:-6px 0 16px">Coin landed on ${state.result==='heads'?'Heads':'Tails'} — ${state.call===state.result?'matched the call':'call was wrong, other side wins'}.</p>
-      <label style="font-size:12.5px;font-weight:700;color:var(--clr-text-dim);display:block;margin-bottom:8px;text-align:center">Elected to</label>
-      <div class="chip-row" id="stChoiceRow" style="justify-content:center">
-        <span class="chip accent ${state.choice==='bat'?'active':''}" data-st-choice="bat">Bat</span>
-        <span class="chip accent ${state.choice==='bowl'?'active':''}" data-st-choice="bowl">Bowl</span>
-      </div>
-      <button class="btn btn-primary btn-block" style="margin-top:18px" id="stConfirmBtn" ${state.choice?'':'disabled'}>Confirm &amp; Continue</button>
-    `;
-  }
-}
-function openSmartTossSheet(){
-  const d = ensureDraft();
-  const state = { step:'caller', caller:null, call:null, result:null, winner:null, choice:null };
-  const rerender = ()=>{ $('.sheet').innerHTML = '<div class="sheet-handle"></div>' + smartTossStepHTML(state, d); bindStep(); };
-  function bindStep(){
-    if(state.step==='caller'){
-      $('#stCallerRow').addEventListener('click', e=>{
-        const chip = e.target.closest('[data-st-caller]'); if(!chip) return;
-        state.caller = chip.dataset.stCaller; rerender();
-      });
-      const nb = $('#stNextBtn'); if(nb) nb.onclick = ()=>{ if(state.caller){ state.step='call'; rerender(); } };
-    } else if(state.step==='call'){
-      $('#stCallRow').addEventListener('click', e=>{
-        const chip = e.target.closest('[data-st-call]'); if(!chip) return;
-        state.call = chip.dataset.stCall; rerender();
-      });
-      const nb = $('#stNextBtn'); if(nb) nb.onclick = ()=>{ if(state.call){ state.step='flip'; rerender(); } };
-    } else if(state.step==='flip'){
-      $('#stFlipBtn').onclick = ()=>{
-        const coin = $('#stCoin');
-        const result = Math.random()<0.5 ? 'heads' : 'tails';
-        state.result = result;
-        coin.classList.remove('spinning','land-tails');
-        void coin.offsetWidth;
-        coin.classList.add('spinning');
-        if(result==='tails') coin.classList.add('land-tails');
-        $('#stFlipBtn').disabled = true;
-        vibrate([15,30,15,30,40]);
-        setTimeout(()=>{
-          state.winner = (state.call===result) ? state.caller : (state.caller==='A'?'B':'A');
-          $('#stResultText').textContent = 'Landed on '+(result==='heads'?'Heads 👑':'Tails 🏏');
-          $('#stFlipBtn').classList.add('hidden');
-          $('#stContinueBtn').classList.remove('hidden');
-        }, 1750);
-      };
-      $('#stContinueBtn').onclick = ()=>{ state.step='choice'; rerender(); };
-    } else if(state.step==='choice'){
-      $('#stChoiceRow').addEventListener('click', e=>{
-        const chip = e.target.closest('[data-st-choice]'); if(!chip) return;
-        state.choice = chip.dataset.stChoice; rerender();
-      });
-      const cb = $('#stConfirmBtn'); if(cb) cb.onclick = ()=>{
-        if(!state.choice) return;
-        d.tossWinner = state.winner;
-        d.tossChoice = state.choice;
-        d.smartTossUsed = { caller:state.caller, call:state.call, coinResult:state.result };
-        closeOverlay();
-        render();
-        toast('Toss set from Smart Toss');
-      };
-    }
-  }
-  openSheet('', {persistent:true});
-  rerender();
-}
-function openTossHistorySheet(){
-  const past = DB.matches.filter(m=>m.tossWinner).slice().sort((a,b)=>new Date(b.date)-new Date(a.date)).slice(0,15);
-  openSheet(`
-    <h2>Toss History</h2>
-    ${past.length?`<div class="option-list">
-      ${past.map(m=>{
-        const winnerName = teamOf(m, m.tossWinner).name;
-        const st = m.smartTossUsed;
-        return `<div class="option-item" style="cursor:default"><span class="oi-icon">🪙</span>${esc(winnerName)} won, elected to ${esc(m.tossChoice)}${st?' · called '+esc(st.call)+', coin: '+esc(st.coinResult):''} <span style="margin-left:auto;color:var(--clr-text-dim);font-size:11px">${fmtDate(m.date)}</span></div>`;
-      }).join('')}
-    </div>`:`<p style="font-size:13px;color:var(--clr-text-dim)">No toss results recorded yet.</p>`}
-  `);
-}
-
 function validateAndCreateMatch(){
   const d = AppState.newMatchDraft;
   if(!d.teamAId || !d.teamBId){ toast('Select both teams'); return; }
   if(d.teamAId===d.teamBId){ toast('Teams must be different'); return; }
+  if(!d.tossWinner || !d.tossChoice){ toast('Select who won the toss, then Bat or Bowl'); return; }
   if(d.customOvers){
     const customVal = parseInt($('#customOversInput')?.value,10);
     if(!customVal || customVal<1){ toast('Enter a valid custom overs number'); return; }
@@ -2895,10 +2757,10 @@ function liveScreenHTML(){
     ${targetBlock}
   </div>
   ${(needsOpeners||needsBowler)?`<div class="batters-box">
-    <div class="player-pill" data-action="open-more-menu"><div class="pn"><span class="dot"></span>${striker?esc(playerName(inn.strikerId)):'Select striker'}</div><div class="pr">${striker?`${striker.runs} (${striker.balls}) · SR ${strikeRate(striker.runs,striker.balls)}`:'—'}</div></div>
-    <div class="player-pill"><div class="pn">${nonStriker?esc(playerName(inn.nonStrikerId)):'Select non-striker'}</div><div class="pr">${nonStriker?`${nonStriker.runs} (${nonStriker.balls})`:'—'}</div></div>
+    <div class="player-pill" data-action="${striker?'open-more-menu':'select-missing'}"><div class="pn"><span class="dot"></span>${striker?esc(playerName(inn.strikerId)):'Select striker'}</div><div class="pr">${striker?`${striker.runs} (${striker.balls}) · SR ${strikeRate(striker.runs,striker.balls)}`:'—'}</div></div>
+    <div class="player-pill" ${nonStriker?'':'data-action="select-missing"'}><div class="pn">${nonStriker?esc(playerName(inn.nonStrikerId)):'Select non-striker'}</div><div class="pr">${nonStriker?`${nonStriker.runs} (${nonStriker.balls})`:'—'}</div></div>
   </div>
-  <div class="player-pill bowler-pill">
+  <div class="player-pill bowler-pill" ${bowler?'':'data-action="select-missing"'}>
     <div class="pn">◎ ${bowler?esc(playerName(inn.bowlerId)):'Select bowler'}</div>
     <div class="pr">${bowler?`${fmtOvers(bowler.balls,m.ballsPerOver)} ov · ${bowler.runs} runs · ${bowler.wickets} wkt${bowler.wickets!==1?'s':''} · Econ ${economy(bowler.runs,bowler.balls)}`:'—'}</div>
   </div>
@@ -2961,10 +2823,10 @@ function liveScreenHTML(){
   ${wpHTML(m)}
 
   <div class="batters-box">
-    <div class="player-pill" data-action="open-more-menu"><div class="pn"><span class="dot"></span>${striker?esc(playerName(inn.strikerId)):'Select striker'}</div><div class="pr">${striker?`${striker.runs} (${striker.balls}) · SR ${strikeRate(striker.runs,striker.balls)}`:'—'}</div></div>
-    <div class="player-pill"><div class="pn">${nonStriker?esc(playerName(inn.nonStrikerId)):'Select non-striker'}</div><div class="pr">${nonStriker?`${nonStriker.runs} (${nonStriker.balls})`:'—'}</div></div>
+    <div class="player-pill" data-action="${striker?'open-more-menu':'select-missing'}"><div class="pn"><span class="dot"></span>${striker?esc(playerName(inn.strikerId)):'Select striker'}</div><div class="pr">${striker?`${striker.runs} (${striker.balls}) · SR ${strikeRate(striker.runs,striker.balls)}`:'—'}</div></div>
+    <div class="player-pill" ${nonStriker?'':'data-action="select-missing"'}><div class="pn">${nonStriker?esc(playerName(inn.nonStrikerId)):'Select non-striker'}</div><div class="pr">${nonStriker?`${nonStriker.runs} (${nonStriker.balls})`:'—'}</div></div>
   </div>
-  <div class="player-pill bowler-pill">
+  <div class="player-pill bowler-pill" ${bowler?'':'data-action="select-missing"'}>
     <div class="pn">◎ ${bowler?esc(playerName(inn.bowlerId)):'Select bowler'}</div>
     <div class="pr">${bowler?`${fmtOvers(bowler.balls,m.ballsPerOver)} ov · ${bowler.runs} runs · ${bowler.wickets} wkt${bowler.wickets!==1?'s':''} · Econ ${economy(bowler.runs,bowler.balls)}`:'—'}</div>
   </div>
@@ -3332,14 +3194,14 @@ function openSelectOpenersFlow(m){
 function handleRunTap(runs){
   const m = currentMatch(); if(!m) return;
   const inn = currentInnings(m);
-  if(!inn.strikerId || !inn.nonStrikerId || !inn.bowlerId) return;
+  if(!inn.strikerId || !inn.nonStrikerId || !inn.bowlerId){ toast('Select striker, non-striker and bowler first · আগে ব্যাটার ও বোলার বাছুন'); tscSelectMissing(m); return; }
   recordBall(m,{runs});
   postBallUpdate(m, runs===4?'four':runs===6?'six':null);
 }
 function handleExtraTap(extraType){
   const m = currentMatch(); if(!m) return;
   const inn = currentInnings(m);
-  if(!inn.strikerId || !inn.nonStrikerId || !inn.bowlerId) return;
+  if(!inn.strikerId || !inn.nonStrikerId || !inn.bowlerId){ toast('Select striker, non-striker and bowler first · আগে ব্যাটার ও বোলার বাছুন'); tscSelectMissing(m); return; }
   if(extraType==='wide' || extraType==='noball'){
     openExtraRunsSheet(extraType, (extraRuns, batRuns)=>{
       recordBall(m, extraType==='wide' ? {extraType,extraRuns} : {runs:batRuns, extraType, extraRuns:0});
@@ -3741,10 +3603,26 @@ function endInningsManually(){
     render();
   });
 }
+/* Select whichever of striker / non-striker / bowler is still missing (one picker after another) */
+function tscSelectMissing(m){
+  m = m || currentMatch(); if(!m) return;
+  const inn = currentInnings(m); if(!inn || inn.isComplete) return;
+  const done = ()=>{ StorageManager.save(); render(); };
+  const step = ()=>{
+    if(!inn.strikerId){
+      playerPickerSheet('Select Striker', availableBatters(m, inn), (id)=>{ inn.strikerId=id; ensureBatter(inn,id); done(); step(); });
+    } else if(!inn.nonStrikerId){
+      playerPickerSheet('Select Non-Striker', availableBatters(m, inn), (id)=>{ inn.nonStrikerId=id; ensureBatter(inn,id); done(); step(); });
+    } else if(!inn.bowlerId){
+      playerPickerSheet('Select Bowler', availableBowlers(m, inn), (id)=>{ inn.bowlerId=id; ensureBowler(inn,id); done(); });
+    }
+  };
+  step();
+}
 function openChangeBatterSheet(){
   const m = currentMatch(); if(!m) return;
   const inn = currentInnings(m);
-  if(!inn.strikerId){ toast('No batter to change'); return; }
+  if(!inn.strikerId || !inn.nonStrikerId){ tscSelectMissing(m); return; }
   openSheet(`
     <h2>Change Batter</h2>
     <div class="option-list">
@@ -7138,10 +7016,10 @@ function uiMoreSheet(){
       ${it('data-nav="players"','players','Players')}
       <button class="mx-it" data-fd-open><span style="font-size:22px;line-height:24px">💰</span><span>Fund</span></button>
       <button class="mx-it" data-mt-open><span style="font-size:22px;line-height:24px">📲</span><span>Messages</span></button>
-      <button class="mx-it" data-toss-open><span style="font-size:22px;line-height:24px">🪙</span><span>Toss</span></button>
       <button class="mx-it" data-sg-open><span style="font-size:22px;line-height:24px">⚡</span><span>Speed gun</span></button>
       <button class="mx-it" data-ts-open><span style="font-size:22px;line-height:24px">🎲</span><span>Team Split</span></button>
       <button class="mx-it" data-nt-open><span style="font-size:22px;line-height:24px">📢</span><span>Notice</span></button>
+      <button class="mx-it" data-mr-open style="position:relative"><span style="font-size:22px;line-height:24px">🤝</span><span>Match requests</span>${(typeof MR!=='undefined'&&MR.count)?`<i style="position:absolute;top:4px;right:10px;background:#DC2626;color:#fff;border-radius:999px;font-size:11px;font-style:normal;font-weight:800;padding:1px 6px">${MR.count}</i>`:''}</button>
       <button class="mx-it" data-md-open><span style="font-size:22px;line-height:24px">🎞️</span><span>Media</span></button>
       ${it('data-action="go-records"','bat','Record Book')}
       ${it('data-action="go-notifications"','bell','Notifications')}
@@ -7958,42 +7836,6 @@ function woProfileHTML(p){
 }
 document.addEventListener('change',e=>{ const s=e.target.closest&&e.target.closest('[data-wo-sel]'); if(s){ DB.walkTunes=DB.walkTunes||{}; DB.walkTunes[s.dataset.woSel]=s.value; StorageManager.save(); woPlay(s.value); } });
 document.addEventListener('click',e=>{ const b=e.target.closest('[data-wo-play]'); if(b){ woAnnounce([b.dataset.woPlay],false); } });
-/* ---------- 2. Live toss ---------- */
-const TS2={a:null,b:null,caller:'B',call:'H',res:null,winner:null,choice:null,spinning:false};
-function tossScreenHTML(){
-  const T=DB.teams||[]; if(!TS2.a&&T[0]) TS2.a=T[0].id; if(!TS2.b&&T[1]) TS2.b=T[1].id;
-  const tn=id=>(T.find(t=>t.id===id)||{}).name||'—';
-  const sel=(k)=>`<select class="input" data-toss-team="${k}">${T.map(t=>`<option value="${t.id}" ${TS2[k]===t.id?'selected':''}>${esc(t.name)}</option>`).join('')}</select>`;
-  const callerName=tn(TS2.caller==='A'?TS2.a:TS2.b);
-  return `<p class="md-note">Flip the coin here — fans on the club website see the toss live.</p>
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">${sel('a')}${sel('b')}</div>
-    <div class="ux-mode" style="margin-top:10px"><button type="button" class="${TS2.caller==='A'?'on':''}" data-toss-caller="A">${esc(tn(TS2.a))} calls</button><button type="button" class="${TS2.caller==='B'?'on':''}" data-toss-caller="B">${esc(tn(TS2.b))} calls</button></div>
-    <div class="ux-mode" style="margin-top:8px"><button type="button" class="${TS2.call==='H'?'on':''}" data-toss-call="H">Heads</button><button type="button" class="${TS2.call==='T'?'on':''}" data-toss-call="T">Tails</button></div>
-    <div class="coin-wrap"><div class="coin ${TS2.spinning?'spin':''} ${TS2.res==='T'?'tails':''}" id="tossCoin"><div class="face h">TSC</div><div class="face t">🏏</div></div></div>
-    ${TS2.res&&!TS2.spinning?`<div class="toss-res"><b>${TS2.res==='H'?'Heads':'Tails'}!</b><span>${esc(tn(TS2.winner))} won the toss</span></div>
-      ${TS2.choice?`<div class="toss-res" style="background:#DCFCE7;color:#14532D"><span>${esc(tn(TS2.winner))} chose to ${TS2.choice==='bat'?'bat':'bowl'} first · shown on website ✅</span></div>`
-      :`<div class="mt-act" style="grid-template-columns:1fr 1fr"><button class="btn btn-primary" data-toss-choice="bat">🏏 Bat first</button><button class="btn btn-outline" data-toss-choice="bowl">🎯 Bowl first</button></div>`}`:''}
-    <button class="btn btn-primary btn-block" style="margin-top:12px" data-toss-flip ${TS2.spinning||TS2.a===TS2.b?'disabled':''}>🪙 ${TS2.res?'Flip again':'Flip the coin'}</button>
-    <p class="md-note" style="margin-top:8px">Callers: ${esc(callerName)} called ${TS2.call==='H'?'Heads':'Tails'}.</p>`;
-}
-async function tossPublish(){
-  if(!lvConfigured()||!navigator.onLine) return;
-  const T=DB.teams||[], tn=id=>(T.find(t=>t.id===id)||{}).name||'';
-  try{ const a=await lvToken(); await lvPut('live/toss',{owner:a.uid,a:tn(TS2.a),b:tn(TS2.b),res:TS2.res,winner:tn(TS2.winner),choice:TS2.choice||'',at:{'.sv':'timestamp'}}); }catch(e){}
-}
-document.addEventListener('click',e=>{
-  let t;
-  if(e.target.closest('[data-toss-open]')){ TS2.res=null; TS2.choice=null; pushScreen('toss'); return; }
-  if((t=e.target.closest('[data-toss-caller]'))){ TS2.caller=t.dataset.tossCaller; render(); return; }
-  if((t=e.target.closest('[data-toss-call]'))){ TS2.call=t.dataset.tossCall; render(); return; }
-  if(e.target.closest('[data-toss-flip]')){ if(TS2.spinning) return; TS2.spinning=true; TS2.choice=null;
-    const r=new Uint8Array(1); (window.crypto||{getRandomValues:x=>{x[0]=Math.random()*256|0;}}).getRandomValues(r); TS2.res=(r[0]&1)?'H':'T';
-    const callerId=TS2.caller==='A'?TS2.a:TS2.b, otherId=TS2.caller==='A'?TS2.b:TS2.a; TS2.winner=(TS2.res===TS2.call)?callerId:otherId;
-    render(); try{ vaTone('ms'); }catch(_){}
-    setTimeout(()=>{ TS2.spinning=false; render(); const tn=(DB.teams.find(x=>x.id===TS2.winner)||{}).name||''; try{ if(vaCfg().on) vaSpeak({bn:`টস জিতেছে ${tn}!`,en:`${tn} won the toss!`}); }catch(_){} tossPublish(); },2400); return; }
-  if((t=e.target.closest('[data-toss-choice]'))){ TS2.choice=t.dataset.tossChoice; render(); tossPublish(); const tn=(DB.teams.find(x=>x.id===TS2.winner)||{}).name||''; try{ if(vaCfg().on) vaSpeak({bn:`${tn} প্রথমে ${TS2.choice==='bat'?'ব্যাটিং':'বোলিং'} নিয়েছে`,en:`${tn} will ${TS2.choice} first`}); }catch(_){} return; }
-});
-document.addEventListener('change',e=>{ const s=e.target.closest&&e.target.closest('[data-toss-team]'); if(s){ TS2[s.dataset.tossTeam]=s.value; TS2.res=null; render(); } });
 /* ---------- 3. Bowling speed gun ---------- */
 const SG={t1:null,t2:null,url:null,pid:'',dist:18.9,slow:1};
 function sgList(){ if(!Array.isArray(DB.speeds)) DB.speeds=[]; return DB.speeds; }
@@ -8301,6 +8143,142 @@ document.addEventListener('click',e=>{
   const t=e.target.closest&&e.target.closest('[data-spdf]'); if(!t) return;
   const m=getMatch(t.dataset.spdf)||currentMatch(); downloadScorecardPDF(m);
 });
+
+/* ==========================================================================
+   MATCH REQUESTS (additive) — guests send requests from the website,
+   the owner sees them here, confirms (auto-added to Schedule), and replies on WhatsApp.
+   Cloud paths: matchreq/inbox (owner reads) · matchreq/status/{code} (public read)
+   ========================================================================== */
+const MR={list:null,loading:false,err:'',count:0,ready:false};
+function mrResp(){ try{ return JSON.parse(localStorage.getItem('tscMrResp_v1')||'{}'); }catch(e){ return {}; } }
+function mrSaveResp(id,o){ const r=mrResp(); r[id]=o; try{ localStorage.setItem('tscMrResp_v1',JSON.stringify(r)); }catch(e){} }
+function mrUid(){ try{ if(typeof tscFbUser!=='undefined'&&tscFbUser&&tscFbUser.uid) return tscFbUser.uid; }catch(e){} try{ const a=JSON.parse(localStorage.getItem('tscCloudAuth_v1')||'null'); return (a&&a.uid)||''; }catch(e){ return ''; } }
+function mrDateEn(d){ try{ return new Date(d+'T00:00:00').toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',year:'numeric'}); }catch(e){ return d||''; } }
+function mrDateBn(d){ try{ return new Date(d+'T00:00:00').toLocaleDateString('bn-BD',{day:'numeric',month:'long',year:'numeric'}); }catch(e){ return d||''; } }
+function mrTimeBn(t){ try{ return new Date('1970-01-01T'+t+':00').toLocaleTimeString('bn-BD',{hour:'numeric',minute:'2-digit'}); }catch(e){ return t||''; } }
+function mrPhone(p){ let n=String(p||'').replace(/\D/g,''); if(n.startsWith('00')) n=n.slice(2); if(n.startsWith('01')) n='88'+n; return n; }
+function mrWA(r,text){ const n=mrPhone(r.phone); if(!n){ toast('No phone number'); return; } window.open('https://wa.me/'+n+'?text='+encodeURIComponent(text),'_blank'); }
+function mrHome(){ const sv=localStorage.getItem('tscMrHome'); let t=(DB.teams||[]).find(x=>x.id===sv); if(!t) t=(DB.teams||[]).find(x=>/tsc|taltola|তালতলা/i.test(x.name)); return t||(DB.teams||[])[0]||null; }
+function mrOpp(name,village){ const k=name.trim().toLowerCase(); let t=DB.teams.find(x=>x.name.trim().toLowerCase()===k); if(!t){ t={id:uid('t'),name:name.trim(),color:'#1866DB',captainId:null,viceCaptainId:null,playingXI:[],bench:[],logo:null,homeGround:village||'',bio:''}; DB.teams.push(t); } return t; }
+async function mrLoad(silent){
+  if(typeof lvConfigured!=='function'||!lvConfigured()){ MR.err='cfg'; if(!silent&&AppState.screen==='matchReq') render(); return; }
+  if(MR.loading) return; MR.loading=true;
+  try{
+    const d=await lvGetJSON('matchreq/inbox',true);
+    MR.list=Object.keys(d||{}).map(k=>Object.assign({_id:k},d[k])).sort((x,y)=>(y.at||0)-(x.at||0));
+    const fresh=MR.list.filter(x=>(x.st||'new')==='new'); const was=MR.count; MR.count=fresh.length; MR.err='';
+    if(silent&&MR.ready&&MR.count>was) toast('New match request: '+fresh[0].team);
+    MR.ready=true;
+  }catch(e){ MR.err=String(e&&e.message||e); if(MR.list===null) MR.list=[]; }
+  MR.loading=false; if(AppState.screen==='matchReq') render();
+}
+function mrChip(s){ const m={new:['#B45309','#FEF3C7','New'],confirmed:['#065F46','#D1FAE5','Confirmed'],alt:['#1E40AF','#DBEAFE','Other date proposed'],declined:['#991B1B','#FEE2E2','Declined']}[s||'new']||['#334155','#E2E8F0',s]; return `<span style="font-size:11px;font-weight:800;padding:3px 9px;border-radius:999px;background:${m[1]};color:${m[0]}">${m[2]}</span>`; }
+function mrCard(r){
+  const st=r.st||'new', ago=typeof uiAgo==='function'?uiAgo(r.at||Date.now()):'';
+  const vn={any:'Any ground',ours:'At their ground',theirs:'At our ground'}[r.venue]||'';
+  const btns=st==='new'?`<button class="btn btn-primary btn-sm" data-mr-sheet="confirm" data-id="${r._id}">✅ Confirm</button><button class="btn btn-outline btn-sm" data-mr-sheet="alt" data-id="${r._id}">📅 Other date</button><button class="btn btn-outline btn-sm" data-mr-sheet="decline" data-id="${r._id}">✖ Decline</button>`
+    :`<button class="btn btn-primary btn-sm" data-mr-wa data-id="${r._id}">📲 WhatsApp</button>${st!=='confirmed'?`<button class="btn btn-outline btn-sm" data-mr-sheet="confirm" data-id="${r._id}">✅ Confirm</button>`:''}`;
+  return `<div class="card" style="margin-bottom:12px"><div style="display:flex;justify-content:space-between;gap:8px;align-items:flex-start"><b style="font-size:16px">${esc(r.team)}</b>${mrChip(st)}</div>
+    <div style="font-size:13px;color:var(--text-dim,#64748b);margin:4px 0 8px">${esc(r.village||'')}${r.village?' · ':''}${esc(r.person||'')} · ${esc(r.phone||'')}</div>
+    <div style="font-size:14px;line-height:1.7">📅 ${esc(mrDateEn(r.d1))}${r.d2?' · or '+esc(mrDateEn(r.d2)):''}<br>🏏 ${r.overs?esc(r.overs)+' overs':'Overs: open'} · 📍 ${esc(vn)}${r.msg?'<br>💬 '+esc(r.msg):''}</div>
+    <div style="font-size:12px;color:var(--text-dim,#64748b);margin:8px 0">Code ${esc(r.code||'')} · ${esc(ago)}</div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap">${btns}</div></div>`;
+}
+function matchReqScreenHTML(){
+  if(MR.list===null&&!MR.loading&&MR.err!=='cfg') setTimeout(()=>mrLoad(),0);
+  const uid_=mrUid();
+  let body='';
+  if(MR.err==='cfg') body=`<div class="card"><b>Set up Live Score &amp; Cloud Sync first</b><p style="font-size:13px">Match requests use the same Firebase connection. Add your Database URL and API key in Settings → Live Score &amp; Cloud Sync.</p></div>`;
+  else if(MR.list===null) body=`<div class="card">Loading…</div>`;
+  else {
+    const L=MR.list, nw=L.filter(x=>(x.st||'new')==='new'), rest=L.filter(x=>(x.st||'new')!=='new');
+    body=(MR.err?`<div class="card" style="border:1px solid #F87171"><b>Could not load requests</b><p style="font-size:13px">${esc(MR.err)}. Check internet and the database rules (see below).</p></div>`:'')
+      +(nw.length?`<h3 style="margin:14px 0 8px">New (${nw.length})</h3>${nw.map(mrCard).join('')}`:`<div class="card" style="text-align:center;color:var(--text-dim,#64748b)">No new requests</div>`)
+      +(rest.length?`<h3 style="margin:18px 0 8px">Replied</h3>${rest.map(mrCard).join('')}`:'');
+  }
+  return `<div style="padding:14px 14px 90px"><button class="btn btn-outline btn-block" data-mr-refresh>↻ Refresh</button>${body}
+    <div class="card" style="margin-top:16px"><b>🔐 Database rules (one-time)</b>
+    <p style="font-size:13px;line-height:1.6">Your owner ID: <code style="word-break:break-all">${esc(uid_||'(open this screen once while online)')}</code></p>
+    <p style="font-size:13px;line-height:1.6">Copy the rules and add them inside <code>"rules": { … }</code> in Firebase Console → Realtime Database → Rules, then Publish.</p>
+    <button class="btn btn-outline btn-block" data-mr-rules>Copy rules</button></div></div>`;
+}
+function mrRulesText(){ const u=mrUid()||'PUT_YOUR_OWNER_UID_HERE';
+  return `"matchreq": {
+  "inbox": {
+    ".read": "auth.uid === '${u}'",
+    "$id": {
+      ".write": "!data.exists() || auth.uid === '${u}'",
+      ".validate": "newData.hasChildren(['code','team','phone','d1','at'])",
+      "code": { ".validate": "newData.isString() && newData.val().length <= 12" },
+      "team": { ".validate": "newData.isString() && newData.val().length > 1 && newData.val().length <= 80" },
+      "phone": { ".validate": "newData.isString() && newData.val().length <= 20" },
+      "msg": { ".validate": "newData.isString() && newData.val().length <= 500" },
+      "$other": { ".validate": "newData.isString() || newData.isNumber()" }
+    }
+  },
+  "status": {
+    "$code": {
+      ".read": true,
+      ".write": "(!data.exists() && newData.child('s').val() === 'pending') || auth.uid === '${u}'"
+    }
+  }
+}`; }
+function mrSheet(kind,id){
+  const r=(MR.list||[]).find(x=>x._id===id); if(!r) return;
+  const home=mrHome(), teams=(DB.teams||[]).map(t=>`<option value="${t.id}" ${home&&t.id===home.id?'selected':''}>${esc(t.name)}</option>`).join('');
+  const title={confirm:'Confirm match',alt:'Propose another date',decline:'Decline request'}[kind];
+  const cta={confirm:'Confirm &amp; add to schedule',alt:'Save proposal',decline:'Decline'}[kind];
+  openSheet(`<h2>${title}</h2><p style="font-size:13px;margin:0 0 10px">${esc(r.team)}${r.village?' · '+esc(r.village):''}</p>
+    ${kind!=='decline'?`<div class="form-group"><label>Date</label><input class="input" type="date" id="mrDate" value="${esc(r.d1||'')}"></div><div class="form-group"><label>Start time</label><input class="input" type="time" id="mrTime" value="09:00"></div>`:''}
+    ${kind==='confirm'?`<div class="form-group"><label>Venue</label><input class="input" id="mrVenue" value="${esc((home&&home.homeGround)||'')}"></div><div class="form-group"><label>Overs</label><input class="input" type="number" id="mrOvers" value="${esc(r.overs||'')}"></div><div class="form-group"><label>Our team</label><select class="input" id="mrHomeSel">${teams}</select></div>`:''}
+    <div class="form-group"><label>Note to guest (optional)</label><input class="input" id="mrNote" maxlength="160"></div>
+    <button class="btn ${kind==='decline'?'btn-danger':'btn-primary'} btn-block" data-mr-do="${kind}" data-id="${id}">${cta}</button>`);
+}
+async function mrDo(kind,id){
+  const r=(MR.list||[]).find(x=>x._id===id); if(!r) return;
+  const v=s=>{ const e=document.getElementById(s); return e?e.value.trim():''; };
+  const note=v('mrNote'); let resp={kind,note};
+  if(kind!=='decline'){ resp.d=v('mrDate'); resp.tm=v('mrTime'); if(!resp.d||!resp.tm){ toast('Enter date and time'); return; } }
+  if(kind==='confirm'){
+    resp.v=v('mrVenue'); resp.ov=parseInt(v('mrOvers'),10)||null;
+    const home=(DB.teams||[]).find(t=>t.id===v('mrHomeSel')); if(!home){ toast('Select your team'); return; }
+    if(resp.ov&&(resp.ov<1||resp.ov>200)){ toast('Enter valid overs'); return; }
+    if(home.name.trim().toLowerCase()===r.team.trim().toLowerCase()){ toast('Opponent has the same name as your team'); return; }
+    try{ localStorage.setItem('tscMrHome',home.id); }catch(e){}
+    const opp=mrOpp(r.team,r.village);
+    const prev=mrResp()[id]; const exist=prev&&prev.schId&&(DB.schedule||[]).find(x=>x.id===prev.schId);
+    if(exist){ Object.assign(exist,{date:resp.d,time:resp.tm,venue:resp.v,overs:resp.ov,notes:'Match request '+(r.code||''),status:'scheduled'}); resp.schId=exist.id; }
+    else { const s={id:uid('sch'),kind:'friendly',tournamentId:null,slotId:null,teamAId:home.id,teamBId:opp.id,date:resp.d,time:resp.tm,venue:resp.v,overs:resp.ov,notes:'Match request '+(r.code||''),status:'scheduled',matchId:null,reschedules:[],createdAt:new Date().toISOString()};
+      DB.schedule.push(s); resp.schId=s.id; try{ notify('tournament','Match Scheduled',home.name+' vs '+opp.name+' — '+resp.d+' '+resp.tm); }catch(e){} }
+    StorageManager.save(); try{ if(typeof ssSoon==='function') ssSoon(2000); }catch(e){}
+  }
+  mrSaveResp(id,resp);
+  const stv=kind==='confirm'?'confirmed':kind==='alt'?'alt':'declined';
+  try{
+    await lvPut('matchreq/status/'+r.code,{s:stv,d:resp.d||'',tm:resp.tm||'',v:resp.v||'',ov:resp.ov||0,note:note,upd:Date.now()});
+    await lvPut('matchreq/inbox/'+id+'/st',stv); r.st=stv;
+    toast(kind==='confirm'?'Confirmed and added to Schedule':kind==='alt'?'Proposal saved':'Declined');
+  }catch(e){ toast((kind==='confirm'?'Added to Schedule, but ':'')+'could not update the guest status: '+String(e&&e.message||e)); r.st=stv; }
+  closeOverlay(); MR.count=(MR.list||[]).filter(x=>(x.st||'new')==='new').length; if(AppState.screen==='matchReq') render();
+}
+function mrWaText(r){
+  const o=mrResp()[r._id]||{}, club='ছালাভরা তালতলা স্পোর্টিং ক্লাব', name=r.person||'';
+  const when=o.d?mrDateBn(o.d)+(o.tm?', '+mrTimeBn(o.tm):''):'';
+  if(r.st==='confirmed') return `আসসালামু আলাইকুম ${name}। ${club}-এর পক্ষ থেকে ধন্যবাদ। ${r.team}-এর সাথে ম্যাচ নিশ্চিত হয়েছে।\n📅 ${when||'তারিখ পরে জানানো হবে'}${o.v?'\n📍 মাঠ: '+o.v:''}${o.ov?'\n🏏 '+o.ov+' ওভার':''}${o.note?'\n💬 '+o.note:''}\n\nঅনুরোধ কোড: ${r.code}। অনুগ্রহ করে দলসহ সময়মতো উপস্থিত থাকবেন।`;
+  if(r.st==='alt') return `আসসালামু আলাইকুম ${name}। ${club}-এর পক্ষ থেকে ধন্যবাদ। আপনার অনুরোধের তারিখে আমাদের সুবিধা হচ্ছে না। আমরা প্রস্তাব করছি:\n📅 ${when}${o.note?'\n💬 '+o.note:''}\n\nরাজি থাকলে জানাবেন। কোড: ${r.code}`;
+  if(r.st==='declined') return `আসসালামু আলাইকুম ${name}। ${club}-এর পক্ষ থেকে ধন্যবাদ। দুঃখিত, এবার ম্যাচ খেলা সম্ভব হচ্ছে না।${o.note?'\n💬 '+o.note:''}\nভবিষ্যতে আবার যোগাযোগ করবেন। কোড: ${r.code}`;
+  return `আসসালামু আলাইকুম ${name}। ${club}-এর পক্ষ থেকে ধন্যবাদ। আপনার অনুরোধ (${r.code}) পেয়েছি, শীঘ্রই জানাব।`;
+}
+document.addEventListener('click',e=>{
+  const g=s=>e.target.closest&&e.target.closest(s); let t;
+  if(g('[data-mr-open]')){ try{ closeOverlay(); }catch(x){} pushScreen('matchReq'); return; }
+  if(g('[data-mr-refresh]')){ MR.list=null; mrLoad(); render(); return; }
+  if((t=g('[data-mr-sheet]'))){ mrSheet(t.dataset.mrSheet,t.dataset.id); return; }
+  if((t=g('[data-mr-do]'))){ mrDo(t.dataset.mrDo,t.dataset.id); return; }
+  if((t=g('[data-mr-wa]'))){ const r=(MR.list||[]).find(x=>x._id===t.dataset.id); if(r) mrWA(r,mrWaText(r)); return; }
+  if(g('[data-mr-rules]')){ const txt=mrRulesText(); (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Rules copied')).catch(()=>{ openSheet('<h2>Rules</h2><textarea class="input" style="height:260px;font-size:11px" readonly>'+esc(txt)+'</textarea>'); }); return; }
+});
+setTimeout(()=>{ try{ if((typeof LV_VIEWER!=='undefined'&&LV_VIEWER)||typeof PUBLIC_MODE_MATCH_ID!=='undefined'&&PUBLIC_MODE_MATCH_ID) return; if(typeof lvConfigured==='function'&&lvConfigured()){ mrLoad(true); setInterval(()=>{ if(!document.hidden) mrLoad(true); },120000); } }catch(e){} },5000);
 
 /* ==========================================================================
    SCORECARD IMAGE SHARING (additive)
@@ -9840,30 +9818,6 @@ function handleAction(el){
       validateAndCreateMatch();
       break;
     }
-    case 'add-toss-prediction': {
-      const nameInput = $('#predictionNameInput');
-      const name = nameInput ? nameInput.value.trim() : '';
-      const guessChip = $('[data-guess-select].active');
-      const guess = guessChip ? guessChip.dataset.guessSelect : null;
-      if(!name){ toast('Enter a name'); break; }
-      if(!guess){ toast('Pick Heads or Tails'); break; }
-      ensureDraft().tossPredictions.push({name, guess});
-      render();
-      break;
-    }
-    case 'flip-coin': {
-      const d = ensureDraft();
-      d.coinResult = Math.random()<0.5 ? 'heads' : 'tails';
-      render();
-      vibrate([20,40,20]);
-      const winners = d.tossPredictions.filter(p=>p.guess===d.coinResult).map(p=>p.name);
-      if(d.tossPredictions.length){
-        toast(winners.length ? 'Coin: '+d.coinResult+' — correct: '+winners.join(', ') : 'Coin: '+d.coinResult+' — nobody guessed right!');
-      }
-      break;
-    }
-    case 'open-smart-toss': openSmartTossSheet(); break;
-    case 'open-toss-history': openTossHistorySheet(); break;
     case 'undo': { const m=currentMatch(); if(m){ undoLastBall(m); render(); } break; }
     case 'redo': { const m=currentMatch(); if(m){ redoLastBall(m); handleInningsProgress(m); render(); } break; }
     case 'wicket': openWicketSheet(); break;
@@ -9871,6 +9825,7 @@ function handleAction(el){
     case 'unlock-match-prompt': { const m=currentMatch(); if(m) openUnlockMatchSheet(m); break; }
     case 'change-batter': openChangeBatterSheet(); break;
     case 'change-bowler': openChangeBowlerSheet(); break;
+    case 'select-missing': tscSelectMissing(currentMatch()); break;
     case 'view-scorecard': pushScreen('scorecard'); break;
     case 'end-innings': endInningsManually(); break;
     case 'open-more-menu': openMoreMenu(); break;
@@ -9925,8 +9880,6 @@ document.addEventListener('click', (e)=>{
   if(tossWinner){ ensureDraft().tossWinner=tossWinner.dataset.tossWinner; render(); return; }
   const tossChoice = e.target.closest('[data-toss-choice]');
   if(tossChoice){ ensureDraft().tossChoice=tossChoice.dataset.tossChoice; render(); return; }
-  const guessSelect = e.target.closest('[data-guess-select]');
-  if(guessSelect){ $$('#predictionGuessHeads,#predictionGuessTails').forEach(c=>c.classList.remove('active')); guessSelect.classList.add('active'); return; }
   const colorDot = e.target.closest('.color-dot[data-color]');
   if(colorDot){ $$('.color-dot').forEach(d=>d.classList.remove('active')); colorDot.classList.add('active'); return; }
   const inningsTab = e.target.closest('[data-innings-tab]');
