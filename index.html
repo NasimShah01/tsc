@@ -1260,10 +1260,6 @@ body[data-theme="dark"][data-theme-color="tsc"] .mc2-vs{color:#0A2A66 !important
 .tsc-toss-note{font-size:12.5px;color:#4B5563;margin:0 0 12px;line-height:1.55}
 .tsc-toss-sum{margin-top:14px;padding:12px 14px;border-radius:14px;background:#F3F4F6;color:#4B5563;font-size:13.5px;line-height:1.7}
 .tsc-toss-sum.ok{background:#ECFDF5;border:1.5px solid #34D399;color:#064E3B}.tsc-toss-sum b{color:#065F46}
-
-/* Empty striker / non-striker / bowler cards are tappable */
-.player-pill[data-action="select-missing"]{border:2px dashed #D97706!important;cursor:pointer;background:#FFFBEB}
-.player-pill[data-action="select-missing"] .pr::after{content:'  \00B7  Tap to select \00B7 \099A\09BE\09AA\09C1\09A8';color:#B45309;font-weight:700}
 </style>
 </head>
 <body>
@@ -1904,6 +1900,7 @@ function topbarHTML(){
     msgTemplates:['Messages',''],
     speedGun:['Speed gun',''],
     matchReq:['Match requests',''],
+    liveVideo:['Live video',''],
   };
   const [title,sub] = titles[s] || ['TSC ScorePro',''];
   const BRAND = ['home','history','tournaments','teams','players','settings'];
@@ -1993,6 +1990,7 @@ function screenHTML(){
     case 'msgTemplates': return mtScreenHTML();
     case 'speedGun': return speedScreenHTML();
     case 'matchReq': return matchReqScreenHTML();
+    case 'liveVideo': return liveVideoScreenHTML();
     default: return homeScreenHTML();
   }
 }
@@ -2757,12 +2755,12 @@ function liveScreenHTML(){
     ${targetBlock}
   </div>
   ${(needsOpeners||needsBowler)?`<div class="batters-box">
-    <div class="player-pill" data-action="${striker?'open-more-menu':'select-missing'}"><div class="pn"><span class="dot"></span>${striker?esc(playerName(inn.strikerId)):'Select striker'}</div><div class="pr">${striker?`${striker.runs} (${striker.balls}) · SR ${strikeRate(striker.runs,striker.balls)}`:'—'}</div></div>
-    <div class="player-pill" ${nonStriker?'':'data-action="select-missing"'}><div class="pn">${nonStriker?esc(playerName(inn.nonStrikerId)):'Select non-striker'}</div><div class="pr">${nonStriker?`${nonStriker.runs} (${nonStriker.balls})`:'—'}</div></div>
+    <div class="player-pill" data-action="${striker?'open-more-menu':'pick-striker'}"><div class="pn"><span class="dot"></span>${striker?esc(playerName(inn.strikerId)):'Select striker'}</div><div class="pr">${striker?`${striker.runs} (${striker.balls}) · SR ${strikeRate(striker.runs,striker.balls)}`:'Tap to select'}</div></div>
+    <div class="player-pill" ${nonStriker?'':'data-action="pick-nonstriker"'}><div class="pn">${nonStriker?esc(playerName(inn.nonStrikerId)):'Select non-striker'}</div><div class="pr">${nonStriker?`${nonStriker.runs} (${nonStriker.balls})`:'Tap to select'}</div></div>
   </div>
-  <div class="player-pill bowler-pill" ${bowler?'':'data-action="select-missing"'}>
+  <div class="player-pill bowler-pill" ${bowler?'':'data-action="pick-bowler"'}>
     <div class="pn">◎ ${bowler?esc(playerName(inn.bowlerId)):'Select bowler'}</div>
-    <div class="pr">${bowler?`${fmtOvers(bowler.balls,m.ballsPerOver)} ov · ${bowler.runs} runs · ${bowler.wickets} wkt${bowler.wickets!==1?'s':''} · Econ ${economy(bowler.runs,bowler.balls)}`:'—'}</div>
+    <div class="pr">${bowler?`${fmtOvers(bowler.balls,m.ballsPerOver)} ov · ${bowler.runs} runs · ${bowler.wickets} wkt${bowler.wickets!==1?'s':''} · Econ ${economy(bowler.runs,bowler.balls)}`:'Tap to select'}</div>
   </div>
 
   `:`<div class="sv-cbx">${cbxSummaryHTML(m)}</div>`}<div class="section-title sv-ot" style="margin-top:18px">This over</div>
@@ -2823,12 +2821,12 @@ function liveScreenHTML(){
   ${wpHTML(m)}
 
   <div class="batters-box">
-    <div class="player-pill" data-action="${striker?'open-more-menu':'select-missing'}"><div class="pn"><span class="dot"></span>${striker?esc(playerName(inn.strikerId)):'Select striker'}</div><div class="pr">${striker?`${striker.runs} (${striker.balls}) · SR ${strikeRate(striker.runs,striker.balls)}`:'—'}</div></div>
-    <div class="player-pill" ${nonStriker?'':'data-action="select-missing"'}><div class="pn">${nonStriker?esc(playerName(inn.nonStrikerId)):'Select non-striker'}</div><div class="pr">${nonStriker?`${nonStriker.runs} (${nonStriker.balls})`:'—'}</div></div>
+    <div class="player-pill" data-action="${striker?'open-more-menu':'pick-striker'}"><div class="pn"><span class="dot"></span>${striker?esc(playerName(inn.strikerId)):'Select striker'}</div><div class="pr">${striker?`${striker.runs} (${striker.balls}) · SR ${strikeRate(striker.runs,striker.balls)}`:'Tap to select'}</div></div>
+    <div class="player-pill" ${nonStriker?'':'data-action="pick-nonstriker"'}><div class="pn">${nonStriker?esc(playerName(inn.nonStrikerId)):'Select non-striker'}</div><div class="pr">${nonStriker?`${nonStriker.runs} (${nonStriker.balls})`:'Tap to select'}</div></div>
   </div>
-  <div class="player-pill bowler-pill" ${bowler?'':'data-action="select-missing"'}>
+  <div class="player-pill bowler-pill" ${bowler?'':'data-action="pick-bowler"'}>
     <div class="pn">◎ ${bowler?esc(playerName(inn.bowlerId)):'Select bowler'}</div>
-    <div class="pr">${bowler?`${fmtOvers(bowler.balls,m.ballsPerOver)} ov · ${bowler.runs} runs · ${bowler.wickets} wkt${bowler.wickets!==1?'s':''} · Econ ${economy(bowler.runs,bowler.balls)}`:'—'}</div>
+    <div class="pr">${bowler?`${fmtOvers(bowler.balls,m.ballsPerOver)} ov · ${bowler.runs} runs · ${bowler.wickets} wkt${bowler.wickets!==1?'s':''} · Econ ${economy(bowler.runs,bowler.balls)}`:'Tap to select'}</div>
   </div>
 
   <div class="section-title sv-ot" style="margin-top:18px">This over</div>
@@ -3194,14 +3192,14 @@ function openSelectOpenersFlow(m){
 function handleRunTap(runs){
   const m = currentMatch(); if(!m) return;
   const inn = currentInnings(m);
-  if(!inn.strikerId || !inn.nonStrikerId || !inn.bowlerId){ toast('Select striker, non-striker and bowler first · আগে ব্যাটার ও বোলার বাছুন'); tscSelectMissing(m); return; }
+  if(!inn.strikerId || !inn.nonStrikerId || !inn.bowlerId){ toast('Select striker, non-striker and bowler first'); tscPickNextMissing(m,inn); return; }
   recordBall(m,{runs});
   postBallUpdate(m, runs===4?'four':runs===6?'six':null);
 }
 function handleExtraTap(extraType){
   const m = currentMatch(); if(!m) return;
   const inn = currentInnings(m);
-  if(!inn.strikerId || !inn.nonStrikerId || !inn.bowlerId){ toast('Select striker, non-striker and bowler first · আগে ব্যাটার ও বোলার বাছুন'); tscSelectMissing(m); return; }
+  if(!inn.strikerId || !inn.nonStrikerId || !inn.bowlerId){ toast('Select striker, non-striker and bowler first'); tscPickNextMissing(m,inn); return; }
   if(extraType==='wide' || extraType==='noball'){
     openExtraRunsSheet(extraType, (extraRuns, batRuns)=>{
       recordBall(m, extraType==='wide' ? {extraType,extraRuns} : {runs:batRuns, extraType, extraRuns:0});
@@ -3603,32 +3601,40 @@ function endInningsManually(){
     render();
   });
 }
-/* Select whichever of striker / non-striker / bowler is still missing (one picker after another) */
-function tscSelectMissing(m){
-  m = m || currentMatch(); if(!m) return;
-  const inn = currentInnings(m); if(!inn || inn.isComplete) return;
-  const done = ()=>{ StorageManager.save(); render(); };
-  const step = ()=>{
-    if(!inn.strikerId){
-      playerPickerSheet('Select Striker', availableBatters(m, inn), (id)=>{ inn.strikerId=id; ensureBatter(inn,id); done(); step(); });
-    } else if(!inn.nonStrikerId){
-      playerPickerSheet('Select Non-Striker', availableBatters(m, inn), (id)=>{ inn.nonStrikerId=id; ensureBatter(inn,id); done(); step(); });
-    } else if(!inn.bowlerId){
-      playerPickerSheet('Select Bowler', availableBowlers(m, inn), (id)=>{ inn.bowlerId=id; ensureBowler(inn,id); done(); });
-    }
-  };
-  step();
+/* Re-select a skipped striker / non-striker / bowler (additive) */
+function tscAfterPick(m,inn){
+  if(inn.strikerId && inn.nonStrikerId && inn.bowlerId && !inn._openBowler){
+    inn._openStriker=inn.strikerId; inn._openNonStriker=inn.nonStrikerId; inn._openBowler=inn.bowlerId;
+    toast('Match is live!');
+    if(m.currentInnings===0 && !(inn.balls>0)){ try{ notify('matchStart','Match Started',teamOf(m,'A').name+' vs '+teamOf(m,'B').name+' is now live',{matchId:m.id}); }catch(e){} }
+  }
+  StorageManager.save(); render();
+}
+function tscPickRole(m,inn,role,chain){
+  const done=()=>{ tscAfterPick(m,inn); if(chain) setTimeout(()=>tscPickNextMissing(m,inn,true),200); };
+  if(role==='bowler'){
+    playerPickerSheet('Select Bowler', availableBowlers(m,inn), (id)=>{ inn.bowlerId=id; ensureBowler(inn,id); done(); });
+    return;
+  }
+  playerPickerSheet(role==='striker'?'Select Striker':'Select Non-Striker', availableBatters(m,inn), (id)=>{
+    if(role==='striker') inn.strikerId=id; else inn.nonStrikerId=id;
+    ensureBatter(inn,id); done();
+  });
+}
+function tscPickNextMissing(m,inn,quiet){
+  if(!inn.strikerId) return tscPickRole(m,inn,'striker',true);
+  if(!inn.nonStrikerId) return tscPickRole(m,inn,'nonstriker',true);
+  if(!inn.bowlerId) return tscPickRole(m,inn,'bowler',true);
 }
 function openChangeBatterSheet(){
   const m = currentMatch(); if(!m) return;
   const inn = currentInnings(m);
-  if(!inn.strikerId || !inn.nonStrikerId){ tscSelectMissing(m); return; }
   openSheet(`
     <h2>Change Batter</h2>
     <div class="option-list">
-      <div class="option-item" data-who="striker">Swap Striker (${esc(playerName(inn.strikerId))})</div>
-      <div class="option-item" data-who="nonstriker">Swap Non-Striker (${esc(playerName(inn.nonStrikerId))})</div>
-      <div class="option-item" data-who="rotate">Rotate Strike</div>
+      <div class="option-item" data-who="striker">${inn.strikerId?'Swap Striker ('+esc(playerName(inn.strikerId))+')':'Select Striker (not selected yet)'}</div>
+      <div class="option-item" data-who="nonstriker">${inn.nonStrikerId?'Swap Non-Striker ('+esc(playerName(inn.nonStrikerId))+')':'Select Non-Striker (not selected yet)'}</div>
+      ${(inn.strikerId&&inn.nonStrikerId)?'<div class="option-item" data-who="rotate">Rotate Strike</div>':''}
     </div>
   `);
   $('#activeOverlay').addEventListener('click',e=>{
@@ -3641,7 +3647,7 @@ function openChangeBatterSheet(){
     playerPickerSheet('Select Replacement Batter', remaining, (newId)=>{
       if(who==='striker') inn.strikerId=newId; else inn.nonStrikerId=newId;
       ensureBatter(inn,newId);
-      StorageManager.save(); render();
+      tscAfterPick(m,inn);
     });
   });
 }
@@ -7019,6 +7025,7 @@ function uiMoreSheet(){
       <button class="mx-it" data-sg-open><span style="font-size:22px;line-height:24px">⚡</span><span>Speed gun</span></button>
       <button class="mx-it" data-ts-open><span style="font-size:22px;line-height:24px">🎲</span><span>Team Split</span></button>
       <button class="mx-it" data-nt-open><span style="font-size:22px;line-height:24px">📢</span><span>Notice</span></button>
+      <button class="mx-it" data-lvv-open><span style="font-size:22px;line-height:24px">🎥</span><span>Live video</span></button>
       <button class="mx-it" data-mr-open style="position:relative"><span style="font-size:22px;line-height:24px">🤝</span><span>Match requests</span>${(typeof MR!=='undefined'&&MR.count)?`<i style="position:absolute;top:4px;right:10px;background:#DC2626;color:#fff;border-radius:999px;font-size:11px;font-style:normal;font-weight:800;padding:1px 6px">${MR.count}</i>`:''}</button>
       <button class="mx-it" data-md-open><span style="font-size:22px;line-height:24px">🎞️</span><span>Media</span></button>
       ${it('data-action="go-records"','bat','Record Book')}
@@ -8279,6 +8286,52 @@ document.addEventListener('click',e=>{
   if(g('[data-mr-rules]')){ const txt=mrRulesText(); (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>toast('Rules copied')).catch(()=>{ openSheet('<h2>Rules</h2><textarea class="input" style="height:260px;font-size:11px" readonly>'+esc(txt)+'</textarea>'); }); return; }
 });
 setTimeout(()=>{ try{ if((typeof LV_VIEWER!=='undefined'&&LV_VIEWER)||typeof PUBLIC_MODE_MATCH_ID!=='undefined'&&PUBLIC_MODE_MATCH_ID) return; if(typeof lvConfigured==='function'&&lvConfigured()){ mrLoad(true); setInterval(()=>{ if(!document.hidden) mrLoad(true); },120000); } }catch(e){} },5000);
+
+/* ==========================================================================
+   LIVE VIDEO LINK (additive) — paste the Facebook page / YouTube live link;
+   the website shows the video with the live score on top. Cloud path: live/video
+   ========================================================================== */
+const LVV={loaded:false,loading:false,cfg:null,err:''};
+function lvvOkUrl(u){ try{ const x=new URL(u); if(x.protocol!=='https:') return false; const h=x.hostname.replace(/^www\.|^m\./,''); return ['facebook.com','fb.watch','youtube.com','youtu.be'].includes(h); }catch(e){ return false; } }
+async function lvvLoad(){
+  if(typeof lvConfigured!=='function'||!lvConfigured()){ LVV.err='cfg'; LVV.loaded=true; if(AppState.screen==='liveVideo') render(); return; }
+  if(LVV.loading) return; LVV.loading=true;
+  try{ LVV.cfg=await lvGetJSON('live/video',false); LVV.err=''; }catch(e){ LVV.err=String(e&&e.message||e); }
+  LVV.loading=false; LVV.loaded=true; if(AppState.screen==='liveVideo') render();
+}
+function liveVideoScreenHTML(){
+  if(!LVV.loaded&&!LVV.loading) setTimeout(lvvLoad,0);
+  const c=LVV.cfg||{}, on=!!(c&&c.active&&c.url);
+  const sel=(id,opts,cur)=>`<select class="input" id="${id}">${opts.map(([v,l])=>`<option value="${v}" ${String(cur)===String(v)?'selected':''}>${l}</option>`).join('')}</select>`;
+  if(LVV.err==='cfg') return `<div style="padding:14px"><div class="card"><b>Set up Live Score &amp; Cloud Sync first</b><p style="font-size:13px">The live video link is shared through the same Firebase connection. Add your Database URL and API key in Settings → Live Score &amp; Cloud Sync.</p></div></div>`;
+  return `<div style="padding:14px 14px 90px">
+    <div class="card" style="margin-bottom:12px"><b>${on?'🔴 Video is ON the website':'Video is not on the website'}</b>
+      <p style="font-size:13px;line-height:1.6;margin:6px 0 0">${on?'Viewers see your live video with the score on top.':'Paste your live video link below to show it on the website with the live score.'}</p>
+      ${LVV.err?`<p style="font-size:12px;color:#B91C1C">Could not read the current setting: ${esc(LVV.err)}</p>`:''}</div>
+    <div class="card">
+      <div class="form-group"><label>Live video link (Facebook page video or YouTube)</label>
+        <input class="input" id="lvvUrl" inputmode="url" placeholder="https://www.facebook.com/…/videos/…" value="${esc(c.url||'')}"></div>
+      <p style="font-size:12px;color:var(--clr-text-dim);margin:-4px 0 10px;line-height:1.6">On Facebook: open your live video → Share → Copy link. The video must be public.</p>
+      <div class="form-group"><label>Score delay (seconds)</label>${sel('lvvDelay',[[0,'0 — no delay'],[10,'10'],[15,'15'],[20,'20 (recommended to start)'],[30,'30'],[45,'45'],[60,'60']],c.delay==null?20:c.delay)}
+        <p style="font-size:12px;color:var(--clr-text-dim);margin:6px 0 0;line-height:1.6">Facebook video is usually a few seconds behind. If the website score shows a four before the video does, increase this.</p></div>
+      <div class="form-group"><label>Default score bar</label>${sel('lvvMode',[['one','One line (names + runs)'],['mini','Mini (score only)'],['full','Full (batters, bowler, last 6 balls)'],['off','Off']],c.mode||'one')}</div>
+      <button class="btn btn-primary btn-block" data-lvv-save>Save &amp; show on website</button>
+      <button class="btn btn-outline btn-block" style="margin-top:10px" data-lvv-clear>Remove video from website</button>
+    </div></div>`;
+}
+document.addEventListener('click',async e=>{
+  const g=s=>e.target.closest&&e.target.closest(s);
+  if(g('[data-lvv-open]')){ try{ closeOverlay(); }catch(x){} pushScreen('liveVideo'); return; }
+  if(g('[data-lvv-save]')){
+    const url=(document.getElementById('lvvUrl')||{}).value||''; const u=url.trim();
+    if(!lvvOkUrl(u)){ toast('Use a https link from Facebook or YouTube'); return; }
+    const body={url:u,delay:parseInt((document.getElementById('lvvDelay')||{}).value,10)||0,mode:(document.getElementById('lvvMode')||{}).value||'one',active:true,at:Date.now()};
+    try{ await lvPut('live/video',body); LVV.cfg=body; toast('Live video is now on the website'); }catch(err){ toast('Could not save: '+String(err&&err.message||err)); }
+    if(AppState.screen==='liveVideo') render(); return; }
+  if(g('[data-lvv-clear]')){
+    try{ const body=Object.assign({},LVV.cfg||{},{active:false,at:Date.now()}); await lvPut('live/video',body); LVV.cfg=body; toast('Video removed from the website'); }catch(err){ toast('Could not remove: '+String(err&&err.message||err)); }
+    if(AppState.screen==='liveVideo') render(); return; }
+});
 
 /* ==========================================================================
    SCORECARD IMAGE SHARING (additive)
@@ -9825,7 +9878,9 @@ function handleAction(el){
     case 'unlock-match-prompt': { const m=currentMatch(); if(m) openUnlockMatchSheet(m); break; }
     case 'change-batter': openChangeBatterSheet(); break;
     case 'change-bowler': openChangeBowlerSheet(); break;
-    case 'select-missing': tscSelectMissing(currentMatch()); break;
+    case 'pick-striker': { const m=currentMatch(); if(m) tscPickRole(m,currentInnings(m),'striker',false); break; }
+    case 'pick-nonstriker': { const m=currentMatch(); if(m) tscPickRole(m,currentInnings(m),'nonstriker',false); break; }
+    case 'pick-bowler': { const m=currentMatch(); if(m) tscPickRole(m,currentInnings(m),'bowler',false); break; }
     case 'view-scorecard': pushScreen('scorecard'); break;
     case 'end-innings': endInningsManually(); break;
     case 'open-more-menu': openMoreMenu(); break;
